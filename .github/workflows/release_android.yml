@@ -1,10 +1,10 @@
-name: Build & Release Android APK (Manual or Tagged Only)
+name: Build & Release Mushaf-Only Android Edition
 
 on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Existing stable tag, for example v3.3.1'
+        description: 'Existing stable tag, for example v1.0.0'
         required: true
   push:
     tags:
@@ -32,13 +32,22 @@ jobs:
           lfs: true
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag_name || github.ref }}
 
-      - name: Verify Git LFS Database
+      - name: Verify Mushaf-Only Asset Set
         shell: bash
         run: |
-          test -f data/quran_imdadia.db
-          DB_SIZE=$(stat -c%s data/quran_imdadia.db)
-          if [ "$DB_SIZE" -lt 1000000 ]; then
-            echo "::error::SQLite database is missing or is only a Git LFS pointer"
+          PAGE_COUNT=$(find assets/pages -maxdepth 1 -type f -name 'page_*.jpg' | wc -l)
+          if [ "$PAGE_COUNT" -ne 612 ]; then
+            echo "::error::Expected 612 Mushaf page images, found $PAGE_COUNT"
+            exit 1
+          fi
+          for page in $(seq -w 1 612); do
+            if [ ! -s "assets/pages/page_${page}.jpg" ]; then
+              echo "::error::Missing Mushaf page image page_${page}.jpg"
+              exit 1
+            fi
+          done
+          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must not bundle the Quran database"
             exit 1
           fi
 
@@ -135,6 +144,20 @@ jobs:
       - name: Build Android Release APK
         run: flutter build apk --release --android-skip-build-dependency-validation
 
+      - name: Verify Mushaf-Only APK Contents
+        shell: bash
+        run: |
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          PAGE_COUNT=$(unzip -Z1 "$APK_PATH" | grep -Ec '^assets/flutter_assets/assets/pages/page_[0-9]{3}\.jpg$')
+          if [ "$PAGE_COUNT" -ne 612 ]; then
+            echo "::error::Expected 612 page images in APK, found $PAGE_COUNT"
+            exit 1
+          fi
+          if unzip -Z1 "$APK_PATH" | grep -Eq 'quran_imdadia\.db|assets/audio/'; then
+            echo "::error::The Mushaf-only APK contains a database or audio asset"
+            exit 1
+          fi
+
       - name: Cleanup Signing Files
         if: always()
         run: rm -f android/key.properties android/app/upload-keystore.jks
@@ -142,7 +165,7 @@ jobs:
       - name: Prepare APK Asset
         id: prep
         run: |
-          APK_NAME="Quran-Hafezi-Imdadia.apk"
+          APK_NAME="Quran-Hafezi-Imdadia-Mushaf-Only.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "./${APK_NAME}"
           echo "apk_path=./${APK_NAME}" >> $GITHUB_OUTPUT
           sha256sum "${APK_NAME}" > "${APK_NAME}.sha256"
@@ -152,28 +175,24 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.test_and_analyze.outputs.release_tag }}
-          name: "আল-কুরআন হাফেজী (${{ needs.test_and_analyze.outputs.release_tag }})"
+          name: "আল-কুরআন হাফেজী — শুধু মুশাফ (${{ needs.test_and_analyze.outputs.release_tag }})"
           body: |
-            ## আল-কুরআন হাফেজী (১৫ লাইন) - ${{ needs.test_and_analyze.outputs.release_tag }}
+            ## আল-কুরআন হাফেজী — শুধু মুশাফ (${{ needs.test_and_analyze.outputs.release_tag }})
             
-            স্বয়ংক্রিয়ভাবে সংকলিত অ্যান্ড্রয়েড রিলিজ।
+            হালকা, স্বতন্ত্র অ্যান্ড্রয়েড সংস্করণ। সম্পূর্ণ ৬১২ পৃষ্ঠার ১৫-লাইনের ইমদাদিয়া মুশাফ এতে অফলাইনে পড়া যাবে।
             
-            ### ✨ অন্তর্ভুক্ত বৈশিষ্ট্যসমূহ:
-            - **১৫ লাইনের ঐতিহ্যবাহী ইমদাদিয়া হাফেজী কোরআন (Imdadia 15-Line Mushaf)**
-            - **প্রামাণ্য ৩টি বাংলা অনুবাদ**: তাওযীহুল কুরআন (মুফতী তাকী উসমানী), মা'আরিফুল কুরআন (মুফতী শফী রহ.) ও তাইসীরুল কুরআন
-            - **প্রামাণ্য তাফসীর গ্রন্থ**: তাওযীহুল কুরআন, আহসানুল বায়ান, তাফসীর ইবনে কাসীর এবং মা'আরিফুল কুরআন (৮ খণ্ড) রেফারেন্স ম্যাপিং
-            - **স্মুথ ২-পৃষ্ঠা স্লাইডিং ক্যাশিং**: পরবর্তী ও পূর্ববর্তী ২ পৃষ্ঠা আগে থেকেই প্রি-লোড হয়ে থাকায় দ্রুত পাতা উল্টানোতে কোনো ল্যাগ থাকে না
-            - **উন্নত বাংলা ও আরবি অনুসন্ধান**: ৩টি অনুবাদেই মাল্টি-ওয়ার্ড ও `সূরা:আয়াত` সার্চ, শব্দ হাইলাইটিং, সঠিক পৃষ্ঠা জাম্প এবং ১ বা সবগুলো অনুবাদ একসাথে শেয়ার সুবিধা
-            - **শব্দে শব্দে বাংলা অর্থ (Word-by-Word Bengali)**
-            - **হরাইজন্টাল ওভারফ্লো ফিক্স**: অনুবাদ ও তাফসীর প্যানেলের ট্যাব বক্স বার এখন যেকোনো স্ক্রিনে নিখুঁত ও মসৃণভাবে স্ক্রোলযোগ্য
-            - **অপটিমাইজড ১০০% অফলাইন SQLite ডাটাবেজ (১০৫ MB)**: সাইজ সাশ্রয়ী এবং বিদ্যুতগতির সম্পূর্ণ অফলাইন অ্যাক্সেস
-            - **সম্পূর্ণ বিজ্ঞাপনহীন ও উন্মুক্ত কোড (Sadaqah Jariyah)**
+            - শুধু ৬১২টি মূল মুশাফ পৃষ্ঠা; কোনো অনুবাদ, তাফসীর, অনুসন্ধান বা SQLite কনটেন্ট ডাটাবেজ নেই।
+            - অফলাইনে চলে; ডান থেকে বামে পৃষ্ঠা উল্টানো, জুম এবং পৃষ্ঠা নম্বরে যাওয়া যায়।
+            - ফুল সংস্করণের পাশাপাশি আলাদা অ্যাপ হিসেবে ইনস্টল করা যায়।
             
             ---
-            ### 📥 সরাসরি ডাউনলোড লিংক:
-            - [Quran-Hafezi-Imdadia.apk](https://github.com/Sany655/quran-hafezi-imdadia/releases/download/${{ needs.test_and_analyze.outputs.release_tag }}/Quran-Hafezi-Imdadia.apk)
+            ### 📥 ডাউনলোড
+            [Quran-Hafezi-Imdadia-Mushaf-Only.apk](https://github.com/Sany655/quran-hafezi-imdadia/releases/download/${{ needs.test_and_analyze.outputs.release_tag }}/Quran-Hafezi-Imdadia-Mushaf-Only.apk)
+
+            SHA-256 checksum: `Quran-Hafezi-Imdadia-Mushaf-Only.apk.sha256`
           files: |
             ${{ steps.prep.outputs.apk_path }}
             ${{ steps.prep.outputs.checksum_path }}
           draft: false
           prerelease: false
+          make_latest: 'false'

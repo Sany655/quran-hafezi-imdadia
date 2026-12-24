@@ -1,10 +1,10 @@
-name: Android Beta Build (Prerelease)
+name: Mushaf-Only Android Beta Build (Prerelease)
 
 on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Existing beta tag, for example v3.4.0-beta.1'
+        description: 'Existing beta tag, for example v1.0.0-beta.1'
         required: true
   push:
     tags:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   beta_build_and_publish:
-    name: Build & Publish Android Beta
+    name: Build & Publish Mushaf-Only Beta
     runs-on: ubuntu-latest
     environment: android-beta
     steps:
@@ -57,14 +57,22 @@ jobs:
             exit 1
           fi
 
-      - name: Verify Git LFS Assets
+      - name: Verify Mushaf Page Assets
         shell: bash
         run: |
-          test -f data/quran_imdadia.db
-          test -d assets/pages
-          DB_SIZE=$(stat -c%s data/quran_imdadia.db)
-          if [ "$DB_SIZE" -lt 1000000 ]; then
-            echo "::error::SQLite database is missing or is only a Git LFS pointer"
+          PAGE_COUNT=$(find assets/pages -maxdepth 1 -type f -name 'page_*.jpg' | wc -l)
+          if [ "$PAGE_COUNT" -ne 612 ]; then
+            echo "::error::Expected 612 Mushaf page images, found $PAGE_COUNT"
+            exit 1
+          fi
+          for page in $(seq -w 1 612); do
+            if [ ! -s "assets/pages/page_${page}.jpg" ]; then
+              echo "::error::Missing Mushaf page image page_${page}.jpg"
+              exit 1
+            fi
+          done
+          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must not bundle the Quran database"
             exit 1
           fi
 
@@ -109,13 +117,27 @@ jobs:
       - name: Build Android Beta APK
         run: flutter build apk --release --android-skip-build-dependency-validation
 
+      - name: Verify Mushaf-Only APK Contents
+        shell: bash
+        run: |
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          PAGE_COUNT=$(unzip -Z1 "$APK_PATH" | grep -Ec '^assets/flutter_assets/assets/pages/page_[0-9]{3}\.jpg$')
+          if [ "$PAGE_COUNT" -ne 612 ]; then
+            echo "::error::Expected 612 page images in APK, found $PAGE_COUNT"
+            exit 1
+          fi
+          if unzip -Z1 "$APK_PATH" | grep -Eq 'quran_imdadia\.db|assets/audio/'; then
+            echo "::error::The Mushaf-only APK contains a database or audio asset"
+            exit 1
+          fi
+
       - name: Prepare Beta Asset
         id: prep
         env:
           BETA_TAG: ${{ steps.validate.outputs.beta_tag }}
         shell: bash
         run: |
-          APK_NAME="Quran-Hafezi-Imdadia-${BETA_TAG}.apk"
+          APK_NAME="Quran-Hafezi-Imdadia-Mushaf-Only-${BETA_TAG}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "$APK_NAME"
           sha256sum "$APK_NAME" > "${APK_NAME}.sha256"
           echo "apk_path=${APK_NAME}" >> "$GITHUB_OUTPUT"
@@ -135,7 +157,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.validate.outputs.beta_tag }}
-          name: "আল-কুরআন হাফেজী (Beta ${{ steps.validate.outputs.beta_tag }})"
+          name: "আল-কুরআন হাফেজী — শুধু মুশাফ (Beta ${{ steps.validate.outputs.beta_tag }})"
           prerelease: true
           draft: false
           body: |
@@ -144,9 +166,10 @@ jobs:
             This is a prerelease candidate for internal or invited beta testing only.
 
             ### Required beta checks
-            - Install and upgrade from the previous stable APK
-            - Offline startup, search, navigation, and bookmarks
-            - Mushaf pages, translations, and tafsir
+            - Install alongside the full edition and confirm Android identifies them separately
+            - Offline startup and navigation across page 1 and page 612
+            - Right-to-left page turns, zoom, and page-number jump
+            - Confirm this APK contains Mushaf pages only, with no translations or tafsir
             - Verify the APK checksum before installation
           files: |
             ${{ steps.prep.outputs.apk_path }}

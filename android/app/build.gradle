@@ -46,7 +46,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.quran.imdadia.hafezi"
+        applicationId "com.quran.imdadia.hafezi.mushaf"
         minSdk 21
         targetSdk 36
         versionCode flutterVersionCode.toInteger()

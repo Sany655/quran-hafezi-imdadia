@@ -36,6 +36,7 @@ on:
   push:
     branches:
       - main
+      - edition/mushaf-pages-only
     paths-ignore:
       - 'landing/**'
       - 'docs/**'
@@ -64,20 +65,24 @@ jobs:
           lfs: true
           fetch-depth: 1
 
-      - name: Verify Git LFS Assets
+      - name: Verify Mushaf Page Assets
         run: |
-          echo "=== Verifying SQLite Database and LFS Assets ==="
-          if [ ! -f "data/quran_imdadia.db" ]; then
-            echo "::error::data/quran_imdadia.db not found!"
+          echo "=== Verifying 612 Mushaf page images ==="
+          PAGE_COUNT=$(find assets/pages -maxdepth 1 -type f -name 'page_*.jpg' | wc -l)
+          if [ "$PAGE_COUNT" -ne 612 ]; then
+            echo "::error::Expected 612 Mushaf page images, found ${PAGE_COUNT}"
             exit 1
           fi
-          DB_SIZE=$(stat -c%s "data/quran_imdadia.db" 2>/dev/null || stat -f%z "data/quran_imdadia.db" 2>/dev/null || echo 0)
-          echo "Database file size: ${DB_SIZE} bytes"
-          if [ "$DB_SIZE" -lt 1000000 ]; then
-            echo "::error::data/quran_imdadia.db is smaller than 1MB (${DB_SIZE} bytes). Git LFS checkout did not pull the full file."
+          for page in $(seq -w 1 612); do
+            if [ ! -s "assets/pages/page_${page}.jpg" ]; then
+              echo "::error::Missing Mushaf page image page_${page}.jpg"
+              exit 1
+            fi
+          done
+          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must not bundle the Quran database"
             exit 1
           fi
-          echo "Git LFS assets verified successfully."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -126,6 +131,27 @@ jobs:
           echo "Executing: flutter build apk --${BUILD_MODE} ${EXTRA_FLAGS} --android-skip-build-dependency-validation"
           flutter build apk --${BUILD_MODE} ${EXTRA_FLAGS} --android-skip-build-dependency-validation
 
+      - name: Verify Mushaf-Only APK Contents
+        run: |
+          BUILD_MODE="${{ steps.meta.outputs.build_mode }}"
+          shopt -s nullglob
+          APK_FILES=(build/app/outputs/flutter-apk/app-"${BUILD_MODE}".apk build/app/outputs/flutter-apk/app-*-"${BUILD_MODE}".apk)
+          if [ "${#APK_FILES[@]}" -eq 0 ]; then
+            echo "::error::No ${BUILD_MODE} APK was produced"
+            exit 1
+          fi
+          for APK_PATH in "${APK_FILES[@]}"; do
+            PAGE_COUNT=$(unzip -Z1 "$APK_PATH" | grep -Ec '^assets/flutter_assets/assets/pages/page_[0-9]{3}\.jpg$')
+            if [ "$PAGE_COUNT" -ne 612 ]; then
+              echo "::error::Expected 612 page images in $APK_PATH, found $PAGE_COUNT"
+              exit 1
+            fi
+            if unzip -Z1 "$APK_PATH" | grep -Eq 'quran_imdadia\.db|assets/audio/'; then
+              echo "::error::The Mushaf-only APK contains a database or audio asset: $APK_PATH"
+              exit 1
+            fi
+          done
+
       - name: Package Test Artifacts
         id: prep
         run: |
@@ -136,14 +162,14 @@ jobs:
           SRC_DIR="build/app/outputs/flutter-apk"
 
           if [ -f "${SRC_DIR}/app-${BUILD_MODE}.apk" ]; then
-            TARGET_NAME="Quran-Hafezi-Imdadia-v${VERSION}-test-${BUILD_MODE}-${SHORT_SHA}.apk"
+            TARGET_NAME="Quran-Hafezi-Imdadia-Mushaf-Only-v${VERSION}-test-${BUILD_MODE}-${SHORT_SHA}.apk"
             cp "${SRC_DIR}/app-${BUILD_MODE}.apk" "dist/apk/${TARGET_NAME}"
             echo "Staged: ${TARGET_NAME}"
           else
             for apk in "${SRC_DIR}"/app-*-${BUILD_MODE}.apk; do
               if [ -f "$apk" ]; then
                 BASE=$(basename "$apk")
-                TARGET_NAME="Quran-Hafezi-Imdadia-v${VERSION}-test-${BASE}"
+                TARGET_NAME="Quran-Hafezi-Imdadia-Mushaf-Only-v${VERSION}-test-${BASE}"
                 cp "$apk" "dist/apk/${TARGET_NAME}"
                 echo "Staged split APK: ${TARGET_NAME}"
               fi
@@ -160,7 +186,7 @@ jobs:
       - name: Upload Test APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: quran-hafezi-test-apk-${{ steps.meta.outputs.short_sha }}-run${{ github.run_number }}
+          name: quran-hafezi-mushaf-only-test-apk-${{ steps.meta.outputs.short_sha }}-run${{ github.run_number }}
           path: dist/apk/*
           retention-days: 14
           if-no-files-found: error
@@ -172,7 +198,7 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
           echo "| :--- | :--- |" >> $GITHUB_STEP_SUMMARY
-          echo "| **App Name** | আল-কুরআন হাফেজী (Quran Hafezi Imdadia) |" >> $GITHUB_STEP_SUMMARY
+          echo "| **App Name** | আল-কুরআন হাফেজী — শুধু মুশাফ |" >> $GITHUB_STEP_SUMMARY
           echo "| **Job Status** | ${{ job.status == 'success' && '✅ Succeeded' || '❌ Failed' }} |" >> $GITHUB_STEP_SUMMARY
           echo "| **Version** | \`${{ steps.meta.outputs.version || 'unknown' }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Build Mode** | \`${{ steps.meta.outputs.build_mode || 'release' }}\` |" >> $GITHUB_STEP_SUMMARY
@@ -191,7 +217,7 @@ jobs:
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "#### 📲 How to Install & Test on Android:" >> $GITHUB_STEP_SUMMARY
             echo "1. Scroll down to the **Artifacts** section at the bottom of this run summary." >> $GITHUB_STEP_SUMMARY
-            echo "2. Download the \`quran-hafezi-test-apk-*\` ZIP file." >> $GITHUB_STEP_SUMMARY
+            echo "2. Download the \`quran-hafezi-mushaf-only-test-apk-*\` ZIP file." >> $GITHUB_STEP_SUMMARY
             echo "3. Extract the ZIP and transfer the \`.apk\` to your Android phone." >> $GITHUB_STEP_SUMMARY
             echo "4. Tap the APK to install (enable *Install unknown apps* if prompted)." >> $GITHUB_STEP_SUMMARY
           fi

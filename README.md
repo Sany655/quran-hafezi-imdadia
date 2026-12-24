@@ -1,5 +1,7 @@
 # আল-কুরআন হাফেজী (১৫ লাইন) | Quran Hafezi Imdadia
 
+> **This branch is the separate Android Mushaf-only edition.** It packages the 612 Imdadia page scans without translations, tafsir, or the Quran content database. It has a distinct Android application ID so it can be installed alongside the full edition. The full edition and web/PWA remain unchanged on `main`.
+
 <p align="center">
   <img src="assets/icon/app_icon.png" width="120" height="120" alt="Quran Hafezi Imdadia Logo" style="border-radius: 20px;">
 </p>
@@ -125,7 +127,7 @@ flutter run
 
 The **Android Test Build** (`android_test_build.yml`) workflow runs code analysis, unit tests, and builds an Android test APK on pushes to `main`, pull requests, or on-demand via manual trigger (`workflow_dispatch`). The generated APK is uploaded as a downloadable workflow artifact for internal preview and testing without publishing.
 
-To publish an APK, push a version tag such as `v2.3.2`, or manually run **Build & Release Android APK (Manual or Tagged Only)** from the repository's Actions tab. The release workflow attaches `Quran-Hafezi-Imdadia.apk` to a GitHub Release.
+For this edition, beta tags use `vMAJOR.MINOR.PATCH-beta.N` (for example, `v1.0.0-beta.1`) and publish a prerelease APK for tester verification. After beta acceptance, a stable tag such as `v1.0.0` runs **Build & Release Mushaf-Only Android Edition**, which attaches `Quran-Hafezi-Imdadia-Mushaf-Only.apk` and its SHA-256 checksum. This edition's stable release does not replace the repository's latest full-edition release.
 
 For the required signing secrets, OCR token, environments, and branch-protection setup, see [`CI_CD_SETUP.md`](CI_CD_SETUP.md).
 
