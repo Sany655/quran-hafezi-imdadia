@@ -1,13 +1,13 @@
 # আল-কুরআন হাফেজী (১৫ লাইন) | Quran Hafezi Imdadia
 
-> **This branch is the separate Android Mushaf-only edition.** It packages the 612 Imdadia page scans without translations, tafsir, or the Quran content database. It has a distinct Android application ID so it can be installed alongside the full edition. The full edition and web/PWA remain unchanged on `main`.
+> **This branch is the separate Android Mushaf-only edition.** It keeps the original gateway, Surah/Juz contents, bookmarks, last-read, and Mushaf page reader. Its small navigation database contains only the metadata needed for those flows; the edition has no translation, tafsir, Quran-text search, or full Quran content database. It has a distinct Android application ID so it can be installed alongside the full edition. The full edition and web/PWA remain unchanged on `main`.
 
 <p align="center">
   <img src="assets/icon/app_icon.png" width="120" height="120" alt="Quran Hafezi Imdadia Logo" style="border-radius: 20px;">
 </p>
 
 <p align="center">
-  <b>১৫ লাইনের ঐতিহ্যবাহী ইমদাদিয়া হাফেজী কোরআন • বাংলা অনুবাদ • শব্দে শব্দে অর্থ • বিশুদ্ধ তাফসীর</b><br>
+  <b>১৫ লাইনের ঐতিহ্যবাহী ইমদাদিয়া হাফেজী মুশাফ • সূরা ও পারার সূচি • বুকমার্ক</b><br>
   <i>A Non-Profit, Collaborative, Open-Source Digital Sanctuary for the Book of Allah.</i>
 </p>
 

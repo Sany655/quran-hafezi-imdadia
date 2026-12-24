@@ -46,10 +46,17 @@ jobs:
               exit 1
             fi
           done
-          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
-            echo "::error::The Mushaf-only edition must not bundle the Quran database"
+          if ! grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_navigation\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must bundle its navigation-only database"
             exit 1
           fi
+          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must not bundle the full Quran database"
+            exit 1
+          fi
+
+      - name: Verify Navigation-Only Database
+        run: python scripts/build_navigation_database.py verify
 
       - name: Validate Stable Tag and Version
         id: validate
@@ -153,8 +160,12 @@ jobs:
             echo "::error::Expected 612 page images in APK, found $PAGE_COUNT"
             exit 1
           fi
+          if ! unzip -Z1 "$APK_PATH" | grep -Fxq 'assets/flutter_assets/data/quran_navigation.db'; then
+            echo "::error::The Mushaf-only APK is missing its navigation database"
+            exit 1
+          fi
           if unzip -Z1 "$APK_PATH" | grep -Eq 'quran_imdadia\.db|assets/audio/'; then
-            echo "::error::The Mushaf-only APK contains a database or audio asset"
+            echo "::error::The Mushaf-only APK contains the full database or audio assets"
             exit 1
           fi
 
@@ -181,7 +192,8 @@ jobs:
             
             হালকা, স্বতন্ত্র অ্যান্ড্রয়েড সংস্করণ। সম্পূর্ণ ৬১২ পৃষ্ঠার ১৫-লাইনের ইমদাদিয়া মুশাফ এতে অফলাইনে পড়া যাবে।
             
-            - শুধু ৬১২টি মূল মুশাফ পৃষ্ঠা; কোনো অনুবাদ, তাফসীর, অনুসন্ধান বা SQLite কনটেন্ট ডাটাবেজ নেই।
+            - ৬১২টি মূল মুশাফ পৃষ্ঠা, সূরা/পারা সূচি, বুকমার্ক এবং শেষ-পড়া সংরক্ষণ।
+            - অনুবাদ, তাফসীর, কুরআন পাঠ্য অনুসন্ধান বা পূর্ণ কুরআন কনটেন্ট ডাটাবেজ নেই; সূচির জন্য শুধু ন্যূনতম তথ্য আছে।
             - অফলাইনে চলে; ডান থেকে বামে পৃষ্ঠা উল্টানো, জুম এবং পৃষ্ঠা নম্বরে যাওয়া যায়।
             - ফুল সংস্করণের পাশাপাশি আলাদা অ্যাপ হিসেবে ইনস্টল করা যায়।
             

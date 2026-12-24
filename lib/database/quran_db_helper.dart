@@ -16,7 +16,7 @@ class QuranDbHelper {
   static Database? _userDatabase;
   static Future<Database>? _initDbFuture;
 
-  static const int kDatabaseVersion = 4;
+  static const int kDatabaseVersion = 1;
   static const String _legacyUserDataMigration = 'legacy_user_data_v1';
 
   // In-memory static caches for instant zero-lag page navigation
@@ -33,7 +33,7 @@ class QuranDbHelper {
 
   Future<Database> get database async {
     if (_database != null && _database!.isOpen) return _database!;
-    _initDbFuture ??= _initDB('quran_imdadia.db');
+    _initDbFuture ??= _initDB('quran_navigation.db');
     _database = await _initDbFuture!;
     return _database!;
   }
@@ -45,7 +45,7 @@ class QuranDbHelper {
 
   Future<void> _copyAssetDb(String path) async {
     await Directory(dirname(path)).create(recursive: true);
-    ByteData data = await rootBundle.load('data/quran_imdadia.db');
+    ByteData data = await rootBundle.load('data/quran_navigation.db');
     final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
     await File(path).writeAsBytes(bytes, flush: true);
   }

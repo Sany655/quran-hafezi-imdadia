@@ -140,19 +140,6 @@ class _WuduReminderScreenState extends State<WuduReminderScreen> {
                             ),
                             const SizedBox(height: 12),
 
-                            // Bengali Meaning
-                            Text(
-                              '“নিশ্চয় এটি এক সম্মানিত কুরআন, যা আছে সুরক্ষিত কিতাবে; পবিত্রগণ ব্যতীত অন্য কেউ তা স্পর্শ করে না।”',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.notoSansBengali(
-                                fontSize: 13.5,
-                                height: 1.6,
-                                color: const Color(0xFFE2E8F0),
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-
                             Text(
                               '(সূরা আল-ওয়াকি\'আহ: ৭৭-৭৯)',
                               style: GoogleFonts.notoSansBengali(

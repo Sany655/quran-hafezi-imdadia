@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
-import 'screens/quran_pages_screen.dart';
+import 'screens/wudu_reminder_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const QuranPagesApp());
+  runApp(const QuranHafeziApp());
 }
 
-class QuranPagesApp extends StatelessWidget {
-  const QuranPagesApp({super.key});
+class QuranHafeziApp extends StatelessWidget {
+  const QuranHafeziApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'আল-কুরআন — শুধু মুশাফ',
+      title: 'আল-কুরআন হাফেজী — শুধু মুশাফ',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -23,7 +23,7 @@ class QuranPagesApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFFFBF8EE),
       ),
-      home: const QuranPagesScreen(),
+      home: const WuduReminderScreen(),
     );
   }
 }

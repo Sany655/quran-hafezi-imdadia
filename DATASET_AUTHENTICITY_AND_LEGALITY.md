@@ -132,3 +132,9 @@ This document serves as the formal record of authenticity, academic verification
 
 ---
 **Conclusion**: All datasets have been obtained from certified, academically vetted, and legally cleared sources with sound theology (*Aqeedah*) and verified Islamic scholarship. You have a solid, authentic foundation to proceed to implementation.
+
+## Mushaf-Only Android Navigation Asset
+
+The separate Android edition derives `data/quran_navigation.db` from the Surah and Juz metadata tables in `data/quran_imdadia.db`. It retains only the names, Surah verse totals and revelation types, and Surah/Juz starting pages needed by the table of contents and page labels. It does not contain Ayah text, translations, word-by-word content, tafsir, page-to-Ayah mappings, or audio. The full source database is not modified.
+
+`scripts/build_navigation_database.py build` creates this derivative without overwriting an existing file. `scripts/build_navigation_database.py verify` checks its schema, integrity, exact 114-Surah and 30-Juz record sets, and field-by-field agreement with the source metadata.

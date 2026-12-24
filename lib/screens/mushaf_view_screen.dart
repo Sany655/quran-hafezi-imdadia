@@ -3,8 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../database/quran_db_helper.dart';
 import '../models/surah.dart';
-import 'study_sheet.dart';
-import 'search_screen.dart';
 
 class MushafViewScreen extends StatefulWidget {
   final int initialPage;
@@ -35,13 +33,9 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
     });
   }
 
-  /// Pre-caches 2 pages ahead and 2 pages behind (images + DB ayahs) so
-  /// rapid sliding and study-sheet opening never hang or stutter.
+  /// Pre-caches nearby page scans to keep page turns responsive.
   Future<void> _precacheAdjacentPages(int centerPage) async {
     if (!mounted) return;
-    // Prefetch DB ayah/translation/WBW data for ±2 pages
-    QuranDbHelper.instance.prefetchAdjacentPages(centerPage, radius: 2);
-
     // Pre-decode scan images in priority order: ±1 first, then ±2
     for (final offset in [1, -1, 2, -2]) {
       final p = centerPage + offset;
@@ -119,28 +113,6 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
       _saveCurrentLastRead();
       _precacheAdjacentPages(pageNumber);
     }
-  }
-
-  void _openStudySheet() {
-    final surah = _getCurrentSurah(_currentPage);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) {
-        return DraggableScrollableSheet(
-          initialChildSize: 0.70,
-          maxChildSize: 0.95,
-          minChildSize: 0.35,
-          builder: (ctx, scrollController) => StudySheet(
-            pageNumber: _currentPage,
-            surah: surah,
-            scrollController: scrollController,
-          ),
-        );
-      },
-    );
   }
 
   void _showJumpDialog() {
@@ -371,29 +343,6 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
                     Share.share(text);
                   },
                 ),
-                IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: 'অনুসন্ধান',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => SearchScreen(
-                          onResultSelected: (sid, aid) async {
-                            final ayahPage = await QuranDbHelper.instance.getPageForAyah(sid, aid);
-                            if (!mounted) return;
-                            if (ayahPage != null) {
-                              _goToPage(ayahPage);
-                            } else {
-                              final s = _surahs.firstWhere((e) => e.id == sid);
-                              _goToPage(s.startPage);
-                            }
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
               ],
             )
           : null,
@@ -488,18 +437,12 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
                       ),
                       onPressed: _showJumpDialog,
                     ),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFD4AF37), // Islamic Gold
-                        foregroundColor: Colors.black87,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    Text(
+                      'মুশাফ',
+                      style: GoogleFonts.notoSansBengali(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
                       ),
-                      icon: const Icon(Icons.translate),
-                      label: Text(
-                        'অনুবাদ ও তাফসীর',
-                        style: GoogleFonts.notoSansBengali(fontWeight: FontWeight.bold),
-                      ),
-                      onPressed: _openStudySheet,
                     ),
                   ],
                 ),

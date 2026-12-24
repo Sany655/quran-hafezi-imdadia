@@ -71,10 +71,17 @@ jobs:
               exit 1
             fi
           done
-          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
-            echo "::error::The Mushaf-only edition must not bundle the Quran database"
+          if ! grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_navigation\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must bundle its navigation-only database"
             exit 1
           fi
+          if grep -Eq '^[[:space:]]*-[[:space:]]*data/quran_imdadia\.db$' pubspec.yaml; then
+            echo "::error::The Mushaf-only edition must not bundle the full Quran database"
+            exit 1
+          fi
+
+      - name: Verify Navigation-Only Database
+        run: python scripts/build_navigation_database.py verify
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -126,8 +133,12 @@ jobs:
             echo "::error::Expected 612 page images in APK, found $PAGE_COUNT"
             exit 1
           fi
+          if ! unzip -Z1 "$APK_PATH" | grep -Fxq 'assets/flutter_assets/data/quran_navigation.db'; then
+            echo "::error::The Mushaf-only APK is missing its navigation database"
+            exit 1
+          fi
           if unzip -Z1 "$APK_PATH" | grep -Eq 'quran_imdadia\.db|assets/audio/'; then
-            echo "::error::The Mushaf-only APK contains a database or audio asset"
+            echo "::error::The Mushaf-only APK contains the full database or audio assets"
             exit 1
           fi
 
@@ -169,7 +180,8 @@ jobs:
             - Install alongside the full edition and confirm Android identifies them separately
             - Offline startup and navigation across page 1 and page 612
             - Right-to-left page turns, zoom, and page-number jump
-            - Confirm this APK contains Mushaf pages only, with no translations or tafsir
+            - Confirm 612 pages, contents navigation, bookmarks, and last-read work offline
+            - Confirm the APK has no translation or tafsir content
             - Verify the APK checksum before installation
           files: |
             ${{ steps.prep.outputs.apk_path }}

@@ -5,7 +5,6 @@ import '../models/juz.dart';
 import '../models/bookmark.dart';
 import '../database/quran_db_helper.dart';
 import 'mushaf_view_screen.dart';
-import 'search_screen.dart';
 
 class IndexScreen extends StatefulWidget {
   const IndexScreen({super.key});
@@ -111,12 +110,8 @@ class _IndexScreenState extends State<IndexScreen> {
                 Text(
                   '• ১০০% অফলাইন ও কোনো পারমিশন প্রয়োজন নেই।\n'
                   '• ক্যালিগ্রাফি ও পৃষ্ঠা: ঐতিহ্যবাহী ইমদাদিয়া লাইব্রেরী ১৫ লাইন ছাপা (চকবাজার, ঢাকা)।\n'
-                  '• আরবি পাঠ্য: তানযীল প্রজেক্ট ও বাদশাহ ফাহদ কুরআন কমপ্লেক্স (মদিনা)।\n'
-                  '• বাংলা অনুবাদ ১: ড. আবু বকর মুহাম্মাদ যাকারিয়া (বাদশাহ ফাহদ কমপ্লেক্স অনুমোদিত)।\n'
-                  '• বাংলা অনুবাদ ২: তাইসীরুল কুরআন (তাওহীদ পাবলিকেশন্স)।\n'
-                  '• শব্দে শব্দে অর্থ: কুরআন ডট কম ওপেন কর্পাস।\n'
-                  '• তাফসীর: তাফসীরে আহসানুল বায়ান ও তাফসীর ইবনে কাসীর।\n\n'
-                  'সকল তথ্য ওপেন ডাটা ও উন্মুক্ত ধর্মীয় কল্যাণার্থে সংকলিত।\n\n'
+                  '• সূরা ও পারার সূচির জন্য প্রয়োজনীয় ন্যূনতম নেভিগেশন তথ্যই শুধু সংরক্ষিত।\n'
+                  '• এই সংস্করণে অনুবাদ, তাফসীর, আয়াত অনুসন্ধান বা পূর্ণ কুরআন ডাটাবেজ নেই।\n\n'
                   'কৃতজ্ঞতা ও দো’আ:\n'
                   'এই ডিজিটাল কুরআন প্রজেক্টটি বাস্তবায়নে অনুপ্রেরণা, উন্মুক্ত তথ্য ও ডিজিটাল কুরআন সংরক্ষণে নিয়োজিত পূর্ববর্তী সকল নিষ্ঠাবান আলেম, ক্যালিগ্রাফার এবং মুসলিম ডেভেলপার ভাইদের প্রতি আমরা আন্তরিকভাবে কৃতজ্ঞ। মহান আল্লাহ তাআলা তাঁদের প্রত্যেকের এই দ্বীনি মেহনতকে কবুল করুন এবং এটিকে তাঁদের ও আমাদের জন্য সাদাকায়ে জারিয়া বানিয়ে দিন। আমীন।',
                   style: GoogleFonts.notoSansBengali(fontSize: 13, height: 1.6, color: Colors.black87),
@@ -156,31 +151,6 @@ class _IndexScreenState extends State<IndexScreen> {
               icon: const Icon(Icons.info_outline),
               tooltip: 'উৎস ও তথ্য',
               onPressed: _showAboutDialog,
-            ),
-            IconButton(
-              icon: const Icon(Icons.search),
-              tooltip: 'অনুসন্ধান',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SearchScreen(
-                      onResultSelected: (sid, aid) async {
-                        final ayahPage = await QuranDbHelper.instance.getPageForAyah(sid, aid);
-                        if (!mounted) return;
-                        if (ayahPage != null) {
-                          _openPage(ayahPage);
-                        } else {
-                          final s = await QuranDbHelper.instance.getSurah(sid);
-                          if (s != null && mounted) {
-                            _openPage(s.startPage);
-                          }
-                        }
-                      },
-                    ),
-                  ),
-                );
-              },
             ),
           ],
           bottom: TabBar(
