@@ -1,5 +1,19 @@
 import 'package:flutter/material.dart';
 
+int? _parsePageNumber(String value) {
+  final normalized = value.trim().replaceAllMapped(
+    RegExp('[০-৯]'),
+    (match) => '${match[0]!.codeUnitAt(0) - 0x09E6}',
+  );
+  final pageNumber = int.tryParse(normalized);
+  if (pageNumber == null ||
+      pageNumber < 1 ||
+      pageNumber > QuranPagesScreen.pageCount) {
+    return null;
+  }
+  return pageNumber;
+}
+
 class QuranPagesScreen extends StatefulWidget {
   const QuranPagesScreen({super.key});
 
@@ -16,25 +30,7 @@ class _QuranPagesScreenState extends State<QuranPagesScreen> {
   void _goToPage(int pageNumber) {
     if (pageNumber < 1 || pageNumber > QuranPagesScreen.pageCount) return;
 
-    _pageController.animateToPage(
-      pageNumber - 1,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
-    );
-  }
-
-  int? _parsePageNumber(String value) {
-    final normalized = value.trim().replaceAllMapped(
-      RegExp('[০-৯]'),
-      (match) => '${match[0]!.codeUnitAt(0) - 0x09E6}',
-    );
-    final pageNumber = int.tryParse(normalized);
-    if (pageNumber == null ||
-        pageNumber < 1 ||
-        pageNumber > QuranPagesScreen.pageCount) {
-      return null;
-    }
-    return pageNumber;
+    _pageController.jumpToPage(pageNumber - 1);
   }
 
   String _toBengaliDigits(int number) {
@@ -45,42 +41,12 @@ class _QuranPagesScreenState extends State<QuranPagesScreen> {
   }
 
   Future<void> _showPagePicker() async {
-    final controller = TextEditingController(text: '$_currentPage');
     final pageNumber = await showDialog<int>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('পৃষ্ঠা নম্বরে যান'),
-        content: TextField(
-          key: const Key('pageNumberInput'),
-          controller: controller,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'পৃষ্ঠা (১–৬১২)',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('বাতিল'),
-          ),
-          FilledButton(
-            key: const Key('goToPageButton'),
-            onPressed: () {
-              final parsedPage = _parsePageNumber(controller.text);
-              if (parsedPage != null) {
-                Navigator.pop(context, parsedPage);
-              }
-            },
-            child: const Text('যান'),
-          ),
-        ],
-      ),
+      builder: (_) => _PageNumberDialog(currentPage: _currentPage),
     );
-    controller.dispose();
 
-    if (pageNumber != null) _goToPage(pageNumber);
+    if (pageNumber != null && mounted) _goToPage(pageNumber);
   }
 
   @override
@@ -172,6 +138,64 @@ class _QuranPagesScreenState extends State<QuranPagesScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _PageNumberDialog extends StatefulWidget {
+  const _PageNumberDialog({required this.currentPage});
+
+  final int currentPage;
+
+  @override
+  State<_PageNumberDialog> createState() => _PageNumberDialogState();
+}
+
+class _PageNumberDialogState extends State<_PageNumberDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.currentPage}');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('পৃষ্ঠা নম্বরে যান'),
+      content: TextField(
+        key: const Key('pageNumberInput'),
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'পৃষ্ঠা (১–৬১২)',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('বাতিল'),
+        ),
+        FilledButton(
+          key: const Key('goToPageButton'),
+          onPressed: () {
+            final pageNumber = _parsePageNumber(_controller.text);
+            if (pageNumber != null) {
+              Navigator.pop(context, pageNumber);
+            }
+          },
+          child: const Text('যান'),
+        ),
+      ],
     );
   }
 }
