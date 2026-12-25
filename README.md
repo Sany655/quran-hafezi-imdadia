@@ -76,6 +76,7 @@ The website root is a non-commercial introduction to the project, its purpose, f
 - ⚡ **100% Offline SQLite Engine**: Blazing fast instant searches and zero latency even without an internet connection.
 - 🔊 **Page Turn Experience**: Realistic flipping audio for an authentic Mushaf feel.
 - 🔖 **Smart Bookmarks & Navigation**: Jump seamlessly between Surahs, Juz (Paras), Pages, and Ayahs.
+- 📍 **Direct Para/Page Jump**: Enter a para and its one-based page number to open the corresponding Mushaf page; global page navigation remains available, and Bengali numerals are accepted.
 
 ### Reading data, deletion, and backups
 
