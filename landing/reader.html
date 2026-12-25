@@ -610,11 +610,28 @@
   <!-- 3. Jump to Page Dialog -->
   <div id="jumpDialogBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 font-bengali">
     <div class="w-full max-w-xs bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-5 border border-slate-200 dark:border-slate-700">
-      <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1">পৃষ্ঠা নম্বরে যান</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">১ থেকে ৬১২ এর মধ্যে যেকোনো নম্বর লিখুন:</p>
-      
-      <input type="number" id="jumpPageInput" min="1" max="612" 
-             class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-4">
+      <h3 class="font-bold text-base text-slate-900 dark:text-white mb-1">পৃষ্ঠা বা পারায় যান</h3>
+      <p id="jumpDialogDescription" class="text-xs text-slate-500 dark:text-slate-400 mb-4">১ থেকে ৬১২ এর মধ্যে যেকোনো পৃষ্ঠা নির্বাচন করুন:</p>
+
+      <label for="jumpModeSelect" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">যাওয়ার ধরন</label>
+      <select id="jumpModeSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm mb-3">
+        <option value="global">সরাসরি পৃষ্ঠা</option>
+        <option value="juz">পারা ও পৃষ্ঠার ক্রম</option>
+      </select>
+
+      <div id="jumpGlobalPageField">
+        <input type="number" id="jumpPageInput" min="1" max="612"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 mb-4">
+      </div>
+
+      <div id="jumpJuzPageFields" class="hidden">
+        <label for="jumpJuzSelect" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">পারা</label>
+        <select id="jumpJuzSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-sm mb-3"></select>
+        <label for="jumpJuzPageInput" class="block text-xs text-slate-500 dark:text-slate-400 mb-1">পারার মধ্যে পৃষ্ঠা</label>
+        <input type="text" id="jumpJuzPageInput" inputmode="numeric" autocomplete="off" placeholder="১"
+               class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-center font-mono font-bold text-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        <p id="jumpJuzPageRange" class="text-[11px] text-slate-500 dark:text-slate-400 mt-2 mb-4"></p>
+      </div>
 
       <div class="flex items-center gap-2">
         <button id="cancelJumpBtn" class="flex-1 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-300 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-700">
@@ -942,12 +959,104 @@
     // Jump Dialog
     const jumpDialogBackdrop = document.getElementById('jumpDialogBackdrop');
     const jumpPageInput = document.getElementById('jumpPageInput');
+    const jumpModeSelect = document.getElementById('jumpModeSelect');
+    const jumpGlobalPageField = document.getElementById('jumpGlobalPageField');
+    const jumpJuzPageFields = document.getElementById('jumpJuzPageFields');
+    const jumpJuzSelect = document.getElementById('jumpJuzSelect');
+    const jumpJuzPageInput = document.getElementById('jumpJuzPageInput');
+    const jumpJuzPageRange = document.getElementById('jumpJuzPageRange');
+    const jumpDialogDescription = document.getElementById('jumpDialogDescription');
     const jumpDialogTriggerBtn = document.getElementById('jumpDialogTriggerBtn');
     const confirmJumpBtn = document.getElementById('confirmJumpBtn');
     const cancelJumpBtn = document.getElementById('cancelJumpBtn');
 
+    function findJuz(juzId) {
+      return juzData.find(j => Number(j.id) === Number(juzId)) || null;
+    }
+
+    function getJuzPageCount(juzId) {
+      const juz = findJuz(juzId);
+      if (!juz) return null;
+      const startPage = Number(juz.start_page);
+      const next = Number(juz.id) === 30 ? null : findJuz(Number(juz.id) + 1);
+      const nextStartPage = Number(juz.id) === 30
+        ? totalPages + 1
+        : Number(next?.start_page);
+      if (!Number.isInteger(startPage) || !Number.isInteger(nextStartPage) ||
+          startPage < 1 || startPage > totalPages || nextStartPage <= startPage ||
+          nextStartPage > totalPages + 1) return null;
+      return nextStartPage - startPage;
+    }
+
+    function getJuzForGlobalPage(page) {
+      if (!Array.isArray(juzData) || juzData.length === 0) return null;
+      const ordered = [...juzData].sort((a, b) => Number(a.id) - Number(b.id));
+      let current = ordered[0];
+      for (const juz of ordered) {
+        if (page < Number(juz.start_page)) break;
+        current = juz;
+      }
+      return Number(current.id);
+    }
+
+    function parseLocalizedPositiveInteger(value) {
+      const bengaliDigits = '০১২৩৪৫৬৭৮৯';
+      const normalized = String(value).trim().replace(/[০-৯]/g, digit =>
+        String(bengaliDigits.indexOf(digit))
+      );
+      if (!/^\d+$/.test(normalized)) return null;
+      const parsed = Number(normalized);
+      return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+    }
+
+    function updateJumpModeView() {
+      const useJuz = jumpModeSelect.value === 'juz';
+      jumpGlobalPageField.classList.toggle('hidden', useJuz);
+      jumpJuzPageFields.classList.toggle('hidden', !useJuz);
+      jumpDialogDescription.textContent = useJuz
+        ? 'পারা নির্বাচন করে সেই পারার মধ্যে পৃষ্ঠার ক্রম লিখুন:'
+        : '১ থেকে ৬১২ এর মধ্যে যেকোনো পৃষ্ঠা নির্বাচন করুন:';
+      if (useJuz) {
+        updateJuzPageRange();
+        jumpJuzPageInput.focus();
+      } else {
+        jumpPageInput.focus();
+      }
+    }
+
+    function updateJuzPageRange() {
+      const count = getJuzPageCount(Number(jumpJuzSelect.value));
+      jumpJuzPageRange.textContent = count === null
+        ? 'এই পারার পৃষ্ঠা-সীমা নির্ধারণ করা যাচ্ছে না।'
+        : `এই পারায় ১ থেকে ${toBnNum(count)} পৃষ্ঠা আছে।`;
+    }
+
+    function populateJumpJuzOptions() {
+      jumpJuzSelect.replaceChildren();
+      for (const juz of juzData) {
+        const option = document.createElement('option');
+        option.value = String(juz.id);
+        option.textContent = `পারা ${toBnNum(juz.id)} - ${juz.name_bn}`;
+        jumpJuzSelect.appendChild(option);
+      }
+      const juzModeOption = jumpModeSelect.querySelector('option[value="juz"]');
+      juzModeOption.disabled = juzData.length === 0;
+    }
+
     function openJumpDialog() {
       jumpPageInput.value = currentPage;
+      populateJumpJuzOptions();
+      const currentJuzId = getJuzForGlobalPage(currentPage);
+      if (currentJuzId !== null && findJuz(currentJuzId)) {
+        jumpJuzSelect.value = String(currentJuzId);
+        const juz = findJuz(currentJuzId);
+        const pageWithinJuz = currentPage - Number(juz.start_page) + 1;
+        jumpJuzPageInput.value = String(Math.max(1, pageWithinJuz));
+      } else {
+        jumpJuzPageInput.value = '1';
+      }
+      jumpModeSelect.value = 'global';
+      updateJumpModeView();
       jumpDialogBackdrop.classList.remove('hidden');
       jumpDialogBackdrop.classList.add('flex');
       jumpPageInput.focus();
@@ -959,11 +1068,34 @@
     jumpDialogTriggerBtn.addEventListener('click', openJumpDialog);
     document.getElementById('headerInfoClick').addEventListener('click', openJumpDialog);
     cancelJumpBtn.addEventListener('click', closeJumpDialog);
+    jumpModeSelect.addEventListener('change', updateJumpModeView);
+    jumpJuzSelect.addEventListener('change', () => {
+      jumpJuzPageInput.value = '1';
+      updateJuzPageRange();
+    });
     confirmJumpBtn.addEventListener('click', () => {
-      const val = parseInt(jumpPageInput.value);
-      if (val >= 1 && val <= 612) {
-        renderPage(val, true);
+      let targetPage = null;
+      if (jumpModeSelect.value === 'global') {
+        const page = Number(jumpPageInput.value);
+        if (Number.isInteger(page) && page >= 1 && page <= totalPages) {
+          targetPage = page;
+        }
+      } else {
+        const pageWithinJuz = parseLocalizedPositiveInteger(jumpJuzPageInput.value);
+        const juz = findJuz(Number(jumpJuzSelect.value));
+        const pageCount = getJuzPageCount(Number(jumpJuzSelect.value));
+        if (juz && pageWithinJuz !== null && pageCount !== null &&
+            pageWithinJuz <= pageCount) {
+          targetPage = Number(juz.start_page) + pageWithinJuz - 1;
+        }
+      }
+      if (targetPage !== null) {
+        renderPage(targetPage, true);
         closeJumpDialog();
+      } else {
+        showToast(jumpModeSelect.value === 'global'
+          ? 'পৃষ্ঠা নম্বর ১ থেকে ৬১২ এর মধ্যে দিন।'
+          : 'নির্বাচিত পারার পৃষ্ঠা-সীমার মধ্যে নম্বর দিন।');
       }
     });
 
