@@ -1,6 +1,6 @@
 # আল-কুরআন হাফেজী (১৫ লাইন) | Quran Hafezi Imdadia
 
-> **This branch is the separate Android Mushaf-only edition.** It keeps the original gateway, Surah/Juz contents, bookmarks, last-read, and Mushaf page reader. Its small navigation database contains only the metadata needed for those flows; the edition has no translation, tafsir, Quran-text search, or full Quran content database. It has a distinct Android application ID so it can be installed alongside the full edition. The full edition and web/PWA remain unchanged on `main`.
+> **This branch is the separate Android Mushaf-only edition.** It keeps the original gateway, Surah/Juz contents, bookmarks, last-read, and Mushaf page reader. Its small navigation database contains only the metadata needed for those flows; the edition has no translation, tafsir, Quran-text search, or full Quran content database. It has a distinct Android application ID so it can be installed alongside the full edition. The full Android edition and web/PWA are maintained separately on `main`.
 
 <p align="center">
   <img src="assets/icon/app_icon.png" width="120" height="120" alt="Quran Hafezi Imdadia Logo" style="border-radius: 20px;">
@@ -78,6 +78,7 @@ The website root is a non-commercial introduction to the project, its purpose, f
 - ⚡ **100% Offline SQLite Engine**: Blazing fast instant searches and zero latency even without an internet connection.
 - 🔊 **Page Turn Experience**: Realistic flipping audio for an authentic Mushaf feel.
 - 🔖 **Smart Bookmarks & Navigation**: Jump seamlessly between Surahs, Juz (Paras), Pages, and Ayahs.
+- 📍 **Direct Para/Page Jump**: Enter a para and its one-based page number to open the corresponding Mushaf page; global page navigation remains available, and Bengali numerals are accepted.
 
 ### Reading data, deletion, and backups
 

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:share_plus/share_plus.dart';
 import '../database/quran_db_helper.dart';
+import '../models/juz.dart';
 import '../models/surah.dart';
+import '../utils/juz_page_navigation.dart';
 
 class MushafViewScreen extends StatefulWidget {
   final int initialPage;
@@ -19,6 +21,7 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
   bool _isUiVisible = true;
   bool _isBookmarked = false;
   List<Surah> _surahs = [];
+  List<Juz> _juzList = [];
 
   @override
   void initState() {
@@ -26,6 +29,7 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
     _currentPage = widget.initialPage;
     _pageController = PageController(initialPage: _currentPage - 1);
     _loadSurahs();
+    _loadJuz();
     _checkBookmarkStatus();
     _saveCurrentLastRead();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -54,6 +58,15 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
         _surahs = list;
       });
       _saveCurrentLastRead();
+    }
+  }
+
+  Future<void> _loadJuz() async {
+    final list = await QuranDbHelper.instance.getAllJuz();
+    if (mounted) {
+      setState(() {
+        _juzList = list;
+      });
     }
   }
 
@@ -86,21 +99,7 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
   }
 
   int _getCurrentJuz(int page) {
-    // Standard 30 Juz page boundaries
-    final juzStarts = [
-      2, 23, 43, 63, 83, 103, 123, 143, 163, 183,
-      203, 223, 243, 263, 283, 303, 323, 343, 363, 383,
-      403, 423, 443, 463, 483, 503, 523, 543, 563, 587
-    ];
-    int juz = 1;
-    for (int i = 0; i < juzStarts.length; i++) {
-      if (page >= juzStarts[i]) {
-        juz = i + 1;
-      } else {
-        break;
-      }
-    }
-    return juz;
+    return JuzPageNavigation.juzForGlobalPage(_juzList, page) ?? 1;
   }
 
   void _goToPage(int pageNumber) {
@@ -115,60 +114,232 @@ class _MushafViewScreenState extends State<MushafViewScreen> {
     }
   }
 
-  void _showJumpDialog() {
-    final controller = TextEditingController(text: '$_currentPage');
-    showDialog(
+  Future<void> _showJumpDialog() async {
+    if (_juzList.isEmpty) await _loadJuz();
+    if (!mounted) return;
+
+    final globalPageController = TextEditingController(text: '$_currentPage');
+    final juzPageController = TextEditingController();
+    var selectedJuz =
+        JuzPageNavigation.juzForGlobalPage(_juzList, _currentPage) ??
+        (_juzList.isEmpty ? 1 : _juzList.first.id);
+    int? currentJuzStartPage;
+    for (final juz in _juzList) {
+      if (juz.id == selectedJuz) {
+        currentJuzStartPage = juz.startPage;
+        break;
+      }
+    }
+    final currentJuzPage = currentJuzStartPage == null
+        ? 1
+        : _currentPage - currentJuzStartPage + 1;
+    juzPageController.text = currentJuzPage < 1 ? '1' : '$currentJuzPage';
+    var mode = 'global';
+    String? errorMessage;
+
+    final targetPage = await showDialog<int>(
       context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Text(
-            'পৃষ্ঠা নম্বরে যান',
-            style: GoogleFonts.notoSansBengali(fontWeight: FontWeight.bold, fontSize: 18),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '১ থেকে ৬১২ এর মধ্যে যেকোনো পৃষ্ঠা নির্বাচন করুন:',
-                style: GoogleFonts.notoSansBengali(fontSize: 14),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final pageCount = JuzPageNavigation.pageCountForJuz(
+            _juzList,
+            selectedJuz,
+          );
+          return AlertDialog(
+            scrollable: true,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              'পৃষ্ঠা বা পারায় যান',
+              style: GoogleFonts.notoSansBengali(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
               ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                keyboardType: TextInputType.number,
-                autofocus: true,
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                  labelText: 'পৃষ্ঠা নম্বর',
-                  hintText: '১-৬১২',
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  value: mode,
+                  decoration: InputDecoration(
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    labelText: 'যাওয়ার ধরন',
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'global',
+                      child: Text(
+                        'সরাসরি পৃষ্ঠা',
+                        style: GoogleFonts.notoSansBengali(),
+                      ),
+                    ),
+                    if (_juzList.isNotEmpty)
+                      DropdownMenuItem(
+                        value: 'juz',
+                        child: Text(
+                          'পারা ও পৃষ্ঠার ক্রম',
+                          style: GoogleFonts.notoSansBengali(),
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setDialogState(() {
+                      mode = value;
+                      errorMessage = null;
+                    });
+                  },
+                ),
+                const SizedBox(height: 10),
+                if (mode == 'global') ...[
+                  TextField(
+                    controller: globalPageController,
+                    keyboardType: TextInputType.number,
+                    autofocus: true,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      labelText: 'পৃষ্ঠা নম্বর',
+                      hintText: '১-৬১২',
+                    ),
+                  ),
+                ] else ...[
+                  DropdownButtonFormField<int>(
+                    value: selectedJuz,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      labelText: 'পারা',
+                    ),
+                    items: _juzList
+                        .map(
+                          (juz) => DropdownMenuItem(
+                            value: juz.id,
+                            child: Text(
+                              'পারা ${juz.id} (${juz.nameBn})',
+                              style: GoogleFonts.notoSansBengali(),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setDialogState(() {
+                        selectedJuz = value;
+                        juzPageController.text = '1';
+                        errorMessage = null;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: juzPageController,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      labelText: 'পারার মধ্যে পৃষ্ঠা',
+                      hintText: pageCount == null ? null : '১-$pageCount',
+                    ),
+                    onChanged: (_) {
+                      if (errorMessage != null) {
+                        setDialogState(() {
+                          errorMessage = null;
+                        });
+                      }
+                    },
+                  ),
+                  if (pageCount == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'এই পারার পৃষ্ঠা-সীমা নির্ধারণ করা যাচ্ছে না।',
+                        style: GoogleFonts.notoSansBengali(
+                          color: Theme.of(ctx).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
+                if (_juzList.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      'পারা-ভিত্তিক নেভিগেশন তথ্য পাওয়া যায়নি।',
+                      style: GoogleFonts.notoSansBengali(
+                        color: Theme.of(ctx).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                if (errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      errorMessage!,
+                      style: GoogleFonts.notoSansBengali(
+                        color: Theme.of(ctx).colorScheme.error,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(
+                  'বাতিল',
+                  style: GoogleFonts.notoSansBengali(color: Colors.grey[700]),
                 ),
               ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text('বাতিল', style: GoogleFonts.notoSansBengali(color: Colors.grey[700])),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F5132),
-                foregroundColor: Colors.white,
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF0F5132),
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  final page = mode == 'global'
+                      ? JuzPageNavigation.parsePositiveInteger(
+                          globalPageController.text,
+                        )
+                      : JuzPageNavigation.globalPageForJuzPage(
+                          juzList: _juzList,
+                          juzId: selectedJuz,
+                          pageWithinJuz:
+                              JuzPageNavigation.parsePositiveInteger(
+                                juzPageController.text,
+                              ) ??
+                              0,
+                        );
+                  if (page != null && page <= JuzPageNavigation.totalPages) {
+                    Navigator.pop(ctx, page);
+                  } else {
+                    setDialogState(() {
+                      errorMessage = mode == 'global'
+                          ? 'পৃষ্ঠা নম্বর ১ থেকে ৬১২ এর মধ্যে দিন।'
+                          : 'নির্বাচিত পারার পৃষ্ঠা-সীমার মধ্যে নম্বর দিন।';
+                    });
+                  }
+                },
+                child: Text('যান', style: GoogleFonts.notoSansBengali()),
               ),
-              onPressed: () {
-                final page = int.tryParse(controller.text);
-                if (page != null && page >= 1 && page <= 612) {
-                  Navigator.pop(ctx);
-                  _goToPage(page);
-                }
-              },
-              child: Text('যান', style: GoogleFonts.notoSansBengali()),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
+    globalPageController.dispose();
+    juzPageController.dispose();
+    if (targetPage != null) _goToPage(targetPage);
   }
 
   void _promptBookmarkDialog() {

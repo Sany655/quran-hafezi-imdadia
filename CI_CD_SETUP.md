@@ -2,6 +2,17 @@
 
 The CI/CD workflows need private credentials. Add them as **GitHub Actions secrets**; do not commit them, paste them into issues or chats, or add them to ordinary repository variables.
 
+## Android build policy: CI/CD only
+
+Android builds must run through GitHub Actions. Do not install Flutter, Android Studio, Android SDK components, Gradle, or signing tools on the maintainer's personal computer for this project. Do not build APKs manually or keep keystores in a normal local checkout.
+
+- Test APKs: use **Android Test Build (No Publish)** and download the workflow artifact.
+- Beta APKs: push a matching `vMAJOR.MINOR.PATCH-beta.N` tag and use the protected `android-beta` environment.
+- Stable APKs: merge and tag through the stable release process, then use the protected `android-production` environment.
+- Signing secrets belong only in GitHub Actions environments. Signing files must be temporary workflow files and removed after use.
+- No local release keystore, key password, signing configuration, or generated APK should be retained in the repository or personal build machine.
+- A release may proceed only after the relevant workflow checks pass and the required environment approval is complete.
+
 ## 1. Find the Android signing credentials
 
 The Android release workflow needs the same signing key used for previous APK releases. The key is not stored in this repository; CI temporarily recreates it from a secret and deletes it after the build.
