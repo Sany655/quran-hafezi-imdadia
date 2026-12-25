@@ -61,7 +61,16 @@ class JuzPageNavigation {
   }
 
   static int? juzForGlobalPage(List<Juz> juzList, int page) {
-    if (page < 1 || page > totalPages || juzList.isEmpty) return null;
+    if (page < 1 || page > totalPages) return null;
+
+    if (juzList.isEmpty) {
+      var currentJuz = 1;
+      for (var i = 0; i < _standardJuzBoundaries.length; i++) {
+        if (page < _standardJuzBoundaries[i]) break;
+        currentJuz = i + 1;
+      }
+      return currentJuz;
+    }
 
     final orderedJuz = [...juzList]..sort((a, b) => a.id.compareTo(b.id));
     var currentJuz = orderedJuz.first.id;
@@ -71,6 +80,12 @@ class JuzPageNavigation {
     }
     return currentJuz;
   }
+
+  static const _standardJuzBoundaries = [
+    2, 23, 43, 63, 83, 103, 123, 143, 163, 183,
+    203, 223, 243, 263, 283, 303, 323, 343, 363, 383,
+    403, 423, 443, 463, 483, 503, 523, 543, 563, 587,
+  ];
 
   static Juz? _findJuz(List<Juz> juzList, int juzId) {
     for (final juz in juzList) {
