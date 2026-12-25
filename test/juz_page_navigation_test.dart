@@ -57,6 +57,12 @@ void main() {
       expect(JuzPageNavigation.juzForGlobalPage(juz25And26, 503), 26);
     });
 
+    test('preserves known Juz lookup before metadata finishes loading', () {
+      expect(JuzPageNavigation.juzForGlobalPage([], 497), 25);
+      expect(JuzPageNavigation.juzForGlobalPage([], 612), 30);
+      expect(JuzPageNavigation.juzForGlobalPage([], 0), isNull);
+    });
+
     test('rejects invalid paras and pages outside a para', () {
       expect(
         JuzPageNavigation.globalPageForJuzPage(
