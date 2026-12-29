@@ -941,14 +941,21 @@
         const releases = await response.json();
         if (!Array.isArray(releases)) return;
 
-        const findEditionRelease = (assetName) => releases.find((release) =>
+        const findEditionRelease = (assetPrefix, exactAssetName) => releases.find((release) =>
           Array.isArray(release.assets) &&
-          release.assets.some((asset) => asset.name === assetName)
+          release.assets.some((asset) =>
+            asset.name === exactAssetName ||
+            (assetPrefix && asset.name.startsWith(assetPrefix) && asset.name.endsWith('.apk'))
+          )
         );
 
-        const fullRelease = findEditionRelease('Quran-Hafezi-Imdadia.apk');
+        const fullRelease = findEditionRelease(
+          'Quran-Hafezi-Imdadia-v',
+          'Quran-Hafezi-Imdadia.apk'
+        );
         const fullAsset = fullRelease && fullRelease.assets.find((asset) =>
-          asset.name === 'Quran-Hafezi-Imdadia.apk'
+          asset.name === 'Quran-Hafezi-Imdadia.apk' ||
+          (asset.name.startsWith('Quran-Hafezi-Imdadia-v') && asset.name.endsWith('.apk'))
         );
         if (fullAsset) {
           downloadBtn.href = fullAsset.browser_download_url;
@@ -962,9 +969,14 @@
           downloadLabel.textContent = 'ডাউনলোড APK';
         }
 
-        const mushafRelease = findEditionRelease('Quran-Hafezi-Imdadia-Mushaf-Only.apk');
+        const mushafRelease = findEditionRelease(
+          'Quran-Hafezi-Imdadia-Mushaf-Only-v',
+          'Quran-Hafezi-Imdadia-Mushaf-Only.apk'
+        );
         const mushafAsset = mushafRelease && mushafRelease.assets.find((asset) =>
-          asset.name === 'Quran-Hafezi-Imdadia-Mushaf-Only.apk'
+          asset.name === 'Quran-Hafezi-Imdadia-Mushaf-Only.apk' ||
+          (asset.name.startsWith('Quran-Hafezi-Imdadia-Mushaf-Only-v') &&
+            asset.name.endsWith('.apk'))
         );
         if (mushafAsset) {
           mushafDownloadBtn.href = mushafAsset.browser_download_url;
